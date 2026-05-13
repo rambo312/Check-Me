@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CheckMe — Security Scanner</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --bg-deep:    #0a1120;
+            --bg-card:    #141d2b;
+            --bg-surface: #1a2332;
+            --border:     #2b3d52;
+            --green:      #9fef00;
+            --green-glow: rgba(159, 239, 0, 0.15);
+            --green-dim:  rgba(159, 239, 0, 0.07);
+            --cyan:       #2ee7b6;
+            --red:        #ff3e3e;
+            --yellow:     #ffaf00;
+            --text:       #ffffff;
+            --text-body:  #a4b1cd;
+            --text-muted: #5c6d82;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-deep);
+            color: var(--text-body);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 20px;
+            overflow-x: hidden;
+
+            /* HTB dot-grid */
+            background-image:
+                linear-gradient(rgba(159,239,0,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(159,239,0,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* ── Animated scan line ───────────── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--green), transparent);
+            animation: scanline 4s linear infinite;
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes scanline {
+            0%   { top: 0; }
+            100% { top: 100vh; }
+        }
+
+        /* ── Top nav bar ──────────────────── */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 32px;
+            background: rgba(10, 17, 32, 0.85);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(8px);
+            z-index: 5;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .nav-logo-box {
+            width: 28px;
+            height: 28px;
+            border: 1.5px solid var(--green);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .nav-logo span {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .nav-logo span em {
+            color: var(--green);
+            font-style: normal;
+        }
+
+        .nav-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── Main hero area ───────────────── */
+        main {
+            text-align: center;
+            max-width: 680px;
+            width: 100%;
+            margin-top: 60px;
+        }
+
+        /* terminal breadcrumb */
+        .breadcrumb {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+            letter-spacing: 1px;
+        }
+
+        .breadcrumb span { color: var(--green); }
+
+        /* big title */
+        .hero-title {
+            font-size: clamp(36px, 7vw, 64px);
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -1px;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+
+        .hero-title .accent {
+            color: var(--green);
+            position: relative;
+        }
+
+        /* blinking cursor after accent word */
+        .hero-title .accent::after {
+            content: '_';
+            color: var(--green);
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .hero-sub {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.8;
+            max-width: 480px;
+            margin: 0 auto 40px;
+        }
+
+        /* ── Feature cards row ────────────── */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 44px;
+        }
+
+        .feat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 16px;
+            text-align: left;
+            transition: border-color 0.2s, background 0.2s;
+            cursor: default;
+        }
+
+        .feat-card:hover {
+            border-color: var(--green);
+            background: var(--green-dim);
+        }
+
+        .feat-icon {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .feat-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .feat-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        .feat-tag {
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .tag-free  { background: rgba(159,239,0,0.1);  color: var(--green); border: 1px solid rgba(159,239,0,0.3); }
+        .tag-key   { background: rgba(255,175,0,0.1);  color: var(--yellow); border: 1px solid rgba(255,175,0,0.3); }
+
+        /* ── CTA button ───────────────────── */
+        .cta-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .btn-launch {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 36px;
+            background: transparent;
+            color: var(--green);
+            border: 1.5px solid var(--green);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-decoration: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: color 0.25s;
+        }
+
+        /* fill slide on hover */
+        .btn-launch::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--green);
+            transform: translateX(-100%);
+            transition: transform 0.28s ease;
+            z-index: 0;
+        }
+
+        .btn-launch:hover::before { transform: translateX(0); }
+        .btn-launch:hover { color: #0a1120; }
+        .btn-launch:active { transform: scale(0.98); }
+
+        .btn-launch-inner {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-arrow {
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .btn-launch:hover .btn-arrow { transform: translateX(4px); }
+
+        .cta-note {
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .cta-note span { color: var(--green); }
+
+        /* ── Stats bar ────────────────────── */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 56px;
+            padding-top: 28px;
+            border-top: 1px solid var(--border);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-num {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: -0.5px;
+        }
+
+        .stat-lbl {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 3px;
+        }
+
+        /* ── Footer ───────────────────────── */
+        footer {
+            margin-top: 48px;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        footer span { color: var(--green); }
+
+        /* ── Responsive ───────────────────── */
+        @media (max-width: 540px) {
+            .features {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-bar {
+                gap: 24px;
+            }
+
+            nav {
+                padding: 12px 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+        <a class="nav-logo" href="#">
+            <div class="nav-logo-box">&gt;_</div>
+            <span>Check<em>Me</em></span>
+        </a>
+        <div class="nav-status">
+            <div class="status-dot"></div>
+            All systems online
+        </div>
+    </nav>
+
+<main>
+
+        <div class="breadcrumb">
+            ~/tools/ <span>checkme</span> $
+        </div>
+
+        <h1 class="hero-title">
+            Is your data<br>
+            <span class="accent">compromised</span>
+        </h1>
+
+        <p class="hero-sub">
+            Check if your email, password, or files have been exposed
+            in a known data breach. Free, private, and no account needed.
+        </p>
+
+<div class="features">
+
+            <div class="feat-card">
+                <div class="feat-icon">✉</div>
+                <div class="feat-title">Email check</div>
+                <div class="feat-desc">See which breaches your email appeared in and how many times.</div>
+                <span class="feat-tag tag-free">Free · No key</span>
+            </div>
+
+            <div class="feat-card">
+                <div class="feat-icon">🔑</div>
+                <div class="feat-title">Password check</div>
+                <div class="feat-desc">Uses k-anonymity hashing — your real password never leaves your browser.</div>
+                <span class="feat-tag tag-free">Free · No key</span>
+            </div>
+
+            <div class="feat-card">
+                <div class="feat-icon">📁</div>
+                <div class="feat-title">File scanner</div>
+                <div class="feat-desc">Upload any file and scan it against 70+ antivirus engines via VirusTotal.</div>
+                <span class="feat-tag tag-key">Free API key</span>
+            </div>
+
+        </div>
+
+<div class="cta-group">
+            <a class="btn-launch" href="./index.html">
+                <div class="btn-launch-inner">
+                    Launch scanner
+                    <span class="btn-arrow">→</span>
+                </div>
+            </a>
+            <div class="cta-note">
+                <span>3</span> tools &nbsp;·&nbsp; <span>2</span> free APIs &nbsp;·&nbsp; no login required
+            </div>
+        </div>
+
+<div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-num">15B+</div>
+                <div class="stat-lbl">Pwned passwords</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">700+</div>
+                <div class="stat-lbl">Known breaches</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">70+</div>
+                <div class="stat-lbl">AV engines</div>
+            </div>
+        </div>
+
+    </main>
+
+<footer>
+        Powered by <span>HaveIBeenPwned</span> · <span>XposedOrNot</span> · <span>VirusTotal</span>
+    </footer>
+
+</body>
+</html>

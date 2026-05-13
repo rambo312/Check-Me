@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Me</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <a href="intro.html" class="home-logo">
+
+    <div class="home-icon">&gt;_</div>
+
+    <span>CheckMe</span>
+
+</a>
+
+        <header>
+            <div class="logo">
+                <div class="logo-icon">&gt;_</div>
+                <h1>Check<span>Me</span></h1>
+            </div>
+            <p>Data breach &amp; security scanner</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('email-panel', this)">
+                ✉ Email
+            </button>
+            <button class="tab" onclick="switchTab('password-panel', this)">
+                🔑 Password
+            </button>
+            <button class="tab" onclick="switchTab('file-panel', this)">
+                📁 File
+            </button>
+        </div>
+
+        <section id="email-panel" class="panel active">
+
+            <h2>Email Leak Checker</h2>
+            <p class="panel-desc">Check if your email appeared in a known data breach.</p>
+
+            <label for="emailInput">Email address</label>
+            <input type="email" id="emailInput" placeholder="you@example.com">
+
+            <button class="check-btn" onclick="checkEmail()">
+                <span>Check Email</span>
+            </button>
+
+            <div class="loader" id="emailLoader">
+                <div class="spinner"></div>
+                <span>Scanning database...</span>
+            </div>
+
+            <div id="emailResult"></div>
+
+        </section>
+
+        <section id="password-panel" class="panel">
+
+            <h2>Password Checker</h2>
+            <p class="panel-desc">Check if your password has been leaked. It is never sent — only a partial hash is used.</p>
+
+            <label for="passInput">Password</label>
+            <input type="password" id="passInput" placeholder="Enter your password">
+
+            <button class="check-btn" onclick="checkPassword()">
+                <span>Check Password</span>
+            </button>
+
+            <div class="loader" id="passLoader">
+                <div class="spinner"></div>
+                <span>Checking hash...</span>
+            </div>
+
+            <div id="passResult"></div>
+
+        </section>
+
+        <section id="file-panel" class="panel">
+
+            <h2>File Scanner</h2>
+            <p class="panel-desc">Scan a file for viruses using VirusTotal. Requires a free API key from virustotal.com</p>
+
+            <label for="apiKey">VirusTotal API key</label>
+            <input type="text" id="apiKey" placeholder="Paste your free API key here">
+
+            <label for="fileInput">Select file (max 32MB)</label>
+            <input type="file" id="fileInput">
+
+            <button class="check-btn" onclick="checkFile()">
+                <span>Scan File</span>
+            </button>
+
+            <div class="loader" id="fileLoader">
+                <div class="spinner"></div>
+                <span>Uploading and scanning...</span>
+            </div>
+
+            <div id="fileResult"></div>
+
+        </section>
+
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+
+</html>
